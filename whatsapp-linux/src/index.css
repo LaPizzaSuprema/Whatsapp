@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-wa-green: #25d366;
+  --color-wa-teal: #075e54;
+  --color-wa-light: #dcf8c6;
+  --color-wa-dark: #128c7e;
+
+  --radius: 0.5rem;
+}

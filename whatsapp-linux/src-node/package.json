@@ -1,0 +1,23 @@
+{
+  "name": "src-node",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "pkg index.js --targets node18-linux-x64 --output whatsapp-backend",
+    "rename": "node rename.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^6.7.20",
+    "pino": "^10.0.0"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.9.0"
+  }
+}
