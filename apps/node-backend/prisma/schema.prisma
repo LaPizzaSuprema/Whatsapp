@@ -1,0 +1,215 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ ENUMS ============
+
+enum AccountStatus {
+  DISCONNECTED
+  CONNECTING
+  CONNECTED
+  QR_REQUIRED
+  ERROR
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  STICKER
+  LOCATION
+  CONTACT
+  POLL
+  REACTION
+  CALL
+  UNKNOWN
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  DELETED
+}
+
+enum SyncStatus {
+  IDLE
+  SYNCING
+  ERROR
+}
+
+// ============ MODELS ============
+
+model Account {
+  id            String   @id @default(cuid())
+  phoneNumber   String   @unique
+  displayName   String?
+  profilePicUrl String?
+  status        AccountStatus @default(DISCONNECTED)
+
+  // Auth state (encrypted in practice)
+  authState     Json?
+
+  // Connection metadata
+  lastError     String?
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastSyncAt    DateTime?
+  connectedAt   DateTime?
+
+  // Relations
+  chats         Chat[]
+  messages      Message[]
+  syncState     SyncState?
+
+  @@index([phoneNumber])
+  @@index([status])
+}
+
+model Chat {
+  id              String   @id @default(cuid())
+  accountId       String
+  remoteJid       String   // WhatsApp JID (e.g., "1234567890@s.whatsapp.net")
+
+  // Chat info
+  name            String?
+  isGroup         Boolean  @default(false)
+  isArchived      Boolean  @default(false)
+  isPinned        Boolean  @default(false)
+
+  // Sync metadata
+  lastMessageAt   DateTime?
+  lastSyncCursor  String?  // For pagination (messageId)
+  unreadCount     Int      @default(0)
+  totalMessages   Int      @default(0)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  account         Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  messages        Message[]
+
+  @@unique([accountId, remoteJid])
+  @@index([accountId, lastMessageAt(sort: Desc)])
+  @@index([accountId, isArchived])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  accountId       String
+  chatId          String
+  remoteJid       String   // JID where the message came from
+
+  // WhatsApp identifiers
+  messageId       String   // Baileys message ID (unique within WhatsApp)
+  fromMe          Boolean  @default(false)
+  fromJid         String?  // Sender JID
+
+  // Content
+  messageType     MessageType
+  textContent     String?  @db.Text
+  mediaUrl        String?  // S3/local path or WhatsApp media URL
+  mediaType       String?  // image, video, audio, etc
+  quotedMessageId String?  // Reply to message
+
+  // Metadata
+  timestamp       DateTime
+  status          MessageStatus @default(PENDING)
+
+  // Raw message data (for future reconstructions)
+  rawMessage      Json?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+
+  // Relations
+  account         Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  chat            Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, messageId])
+  @@index([chatId, timestamp(sort: Desc)])
+  @@index([accountId, timestamp(sort: Desc)])
+  @@index([remoteJid])
+}
+
+model SyncState {
+  id            String   @id @default(cuid())
+  accountId     String   @unique
+
+  // Sync metadata
+  lastSyncAt    DateTime?
+  lastSyncCursor String?  // Last message ID synced
+  syncStatus    SyncStatus @default(IDLE)
+  errorMessage  String?
+
+  // Counter
+  totalChats    Int      @default(0)
+  syncedMessages Int     @default(0)
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, syncStatus])
+}
+
+// ============ FUTURE MODELS (for Phase 2+) ============
+
+model AutoResponse {
+  id            String   @id @default(cuid())
+  accountId     String
+
+  // Rule
+  triggerKeywords String[]  // Words that trigger the response
+  responseText  String   @db.Text
+
+  // Settings
+  isActive      Boolean  @default(true)
+  isWholeMessage Boolean @default(false) // Match whole message or contains keyword
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([accountId])
+}
+
+model ScheduledMessage {
+  id            String   @id @default(cuid())
+  accountId     String
+  chatId        String
+
+  // Message content
+  textContent   String   @db.Text
+
+  // Schedule
+  scheduledFor  DateTime
+  isExecuted    Boolean  @default(false)
+  executedAt    DateTime?
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([accountId, scheduledFor])
+  @@index([isExecuted])
+}

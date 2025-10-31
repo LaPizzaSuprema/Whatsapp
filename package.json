@@ -1,0 +1,25 @@
+{
+  "name": "whatsapp-linux-client",
+  "version": "1.0.0",
+  "description": "Advanced WhatsApp client for Linux with multi-account, automation, and deep Linux integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:all": "pnpm install --recursive",
+    "dev": "pnpm -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "type-check": "pnpm -r type-check",
+    "backend:dev": "pnpm --filter node-backend dev",
+    "flutter:dev": "pnpm --filter flutter-client dev"
+  },
+  "keywords": [
+    "whatsapp",
+    "linux",
+    "client",
+    "automation",
+    "multi-account"
+  ],
+  "author": "Steve",
+  "license": "MIT"
+}
